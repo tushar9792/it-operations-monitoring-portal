@@ -1,3 +1,4 @@
+
 import os
 from datetime import datetime, timezone
 
@@ -9,6 +10,8 @@ DATABASE_UP = Gauge(
     "itops_database_up",
     "PostgreSQL database availability (1=up, 0=down)"
 )
+
+DATABASE_UP.set(0)
 
 app = Flask(__name__)
 REQUESTS = Counter("itops_http_requests_total", "Total HTTP requests", ["method", "endpoint"])
@@ -61,7 +64,9 @@ def health():
         except Exception:
             db_status = "unavailable"
             status_code = 503
-        DATABASE_UP.set(1 if db_status == "ok" else 0)
+
+    DATABASE_UP.set(1 if db_status == "ok" else 0)
+
     payload = {
         "status": "ok" if status_code == 200 else "degraded",
         "database": db_status,
