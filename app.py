@@ -3,7 +3,12 @@ from datetime import datetime, timezone
 
 import psycopg
 from flask import Flask, jsonify
-from prometheus_client import Counter, generate_latest, CONTENT_TYPE_LATEST
+from prometheus_client import Counter, Gauge, generate_latest, CONTENT_TYPE_LATEST
+
+DATABASE_UP = Gauge(
+    "itops_database_up",
+    "PostgreSQL database availability (1=up, 0=down)"
+)
 
 app = Flask(__name__)
 REQUESTS = Counter("itops_http_requests_total", "Total HTTP requests", ["method", "endpoint"])
