@@ -61,6 +61,7 @@ def health():
         except Exception:
             db_status = "unavailable"
             status_code = 503
+        DATABASE_UP.set(1 if db_status == "ok" else 0)
     payload = {
         "status": "ok" if status_code == 200 else "degraded",
         "database": db_status,
