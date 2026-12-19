@@ -51,3 +51,5 @@ jobs:
 
       - name: Run automated tests
         run: python -m pytest -v
+
+
