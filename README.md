@@ -49,3 +49,5 @@ Stop the stack with `docker compose down`. This preserves the named PostgreSQL v
 
 ## Safety
 This project is independent of your other repositories and containers. Keep credentials in the local `.env` file and never commit it.
+
+<!-- CI/CD deployment test -->
