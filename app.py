@@ -3,8 +3,10 @@ import os
 from datetime import datetime, timezone
 
 import psycopg
-from flask import Flask, jsonify, request
-from prometheus_client import Counter, Gauge, generate_latest, CONTENT_TYPE_LATEST
+import psutil
+import time
+from flask import Flask, jsonify, request, g
+from prometheus_client import Counter, Gauge, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
 app = Flask(__name__)
 
@@ -22,13 +24,69 @@ REQUESTS = Counter(
     ["method", "endpoint"]
 )
 
+REQUEST_DURATION = Histogram(
+    "itops_http_request_duration_seconds",
+    "HTTP request duration in seconds",
+    ["method", "endpoint"]
+)
+
+CPU_USAGE = Gauge(
+    "itops_cpu_usage_percent",
+    "CPU usage percentage of the application container"
+)
+MEMORY_USAGE = Gauge(
+    "itops_memory_usage_percent",
+    "Memory usage percentage visible to the application container"
+)
+MEMORY_USED = Gauge(
+    "itops_memory_used_bytes",
+    "Resident memory used by the Python process in bytes"
+)
+DISK_USAGE = Gauge(
+    "itops_disk_usage_percent",
+    "Disk usage percentage for the application filesystem"
+)
+DISK_USED = Gauge(
+    "itops_disk_used_bytes",
+    "Disk used by the application filesystem in bytes"
+)
+APPLICATION_UPTIME = Gauge(
+    "itops_application_uptime_seconds",
+    "Time since this application worker started"
+)
+PROCESS_START_TIME = time.time()
+
 
 @app.before_request
 def count_request():
+    g.request_started_at = time.perf_counter()
     REQUESTS.labels(
         request.method,
         request.endpoint or "unknown"
     ).inc()
+
+
+@app.after_request
+def observe_request_duration(response):
+    started = getattr(g, "request_started_at", None)
+    if started is not None:
+        REQUEST_DURATION.labels(
+            request.method,
+            request.endpoint or "unknown"
+        ).observe(time.perf_counter() - started)
+    return response
+
+
+def collect_system_metrics():
+    """Refresh process and filesystem metrics before Prometheus scrapes."""
+    CPU_USAGE.set(psutil.cpu_percent(interval=None))
+    memory = psutil.virtual_memory()
+    MEMORY_USAGE.set(memory.percent)
+    MEMORY_USED.set(psutil.Process().memory_info().rss)
+    disk = psutil.disk_usage("/")
+    DISK_USAGE.set(disk.percent)
+    DISK_USED.set(disk.used)
+    APPLICATION_UPTIME.set(time.time() - PROCESS_START_TIME)
 
 
 def initialize_database():
@@ -497,6 +555,7 @@ def get_events():
 
 @app.get("/metrics")
 def metrics():
+    collect_system_metrics()
     return generate_latest(), 200, {
         "Content-Type": CONTENT_TYPE_LATEST
     }
