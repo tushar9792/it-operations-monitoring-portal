@@ -27,3 +27,9 @@ def test_metrics_endpoint():
     assert response.status_code == 200
     assert b"itops_http_requests_total" in response.data
     assert b"itops_database_up" in response.data
+    assert b"itops_cpu_usage_percent" in response.data
+    assert b"itops_memory_usage_percent" in response.data
+    assert b"itops_memory_used_bytes" in response.data
+    assert b"itops_disk_usage_percent" in response.data
+    assert b"itops_application_uptime_seconds" in response.data
+    assert b"itops_http_request_duration_seconds" in response.data
