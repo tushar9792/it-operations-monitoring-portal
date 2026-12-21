@@ -14,10 +14,33 @@ A learning and portfolio project for IT operations, DevOps, and observability.
 ## Current milestone
 **Milestone 1 — Local application and monitoring foundation.**
 
-The first version exposes:
-- `/` — simple portal landing page
+The application exposes:
+- `/` — monitoring portal
 - `/health` — application and database health check
+- `/events` — monitoring event API
 - `/metrics` — Prometheus metrics
+
+### Python application metrics
+
+The Flask application uses `psutil` and the Prometheus Python client to expose:
+- `itops_cpu_usage_percent` — CPU utilisation reported by psutil
+- `itops_memory_usage_percent` — memory utilisation reported by psutil
+- `itops_memory_used_bytes` — resident memory of the Python process
+- `itops_disk_usage_percent` and `itops_disk_used_bytes` — filesystem usage
+- `itops_application_uptime_seconds` — worker process uptime
+- `itops_database_up` — PostgreSQL connectivity (1=up, 0=down)
+- `itops_http_requests_total` — request count by method and endpoint
+- `itops_http_request_duration_seconds` — request latency histogram
+
+Example PromQL:
+```promql
+itops_cpu_usage_percent
+itops_memory_usage_percent
+itops_memory_used_bytes / 1024 / 1024
+rate(itops_http_requests_total[5m])
+```
+
+Note: these are application-process and container-visible metrics, not a replacement for node_exporter or cAdvisor host/container monitoring.
 
 ## Run locally with Docker
 
